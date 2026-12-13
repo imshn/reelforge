@@ -1,0 +1,16 @@
+[package]
+name = "reelforge-cli"
+description = "ReelForge command line: AI-directed editing and rendering"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "reelforge"
+path = "src/main.rs"
+
+[dependencies]
+reelforge = { path = "../reelforge" }
+anyhow.workspace = true
+serde_json.workspace = true
+clap = { version = "4.5", features = ["derive"] }
