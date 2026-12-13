@@ -137,7 +137,7 @@ fn codec(s: &str) -> Result<Codec> {
     Ok(match s {
         "h264" => Codec::H264,
         "hevc" | "h265" => Codec::Hevc,
-        "hw" | "videotoolbox" => Codec::H264Hardware,
+        "hw" | "videotoolbox" | "nvenc" => Codec::H264Hardware,
         "prores" => Codec::ProRes,
         _ => bail!("unknown codec {s} (h264, hevc, hw, prores)"),
     })

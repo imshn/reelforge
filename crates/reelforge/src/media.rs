@@ -241,7 +241,7 @@ pub enum Codec {
     H264,
     /// libx265 / HEVC — smaller files.
     Hevc,
-    /// Apple VideoToolbox hardware H.264 (macOS).
+    /// Hardware H.264: VideoToolbox on macOS, NVENC (NVIDIA GPUs) on Windows/Linux.
     H264Hardware,
     /// ProRes 422 HQ for further grading.
     ProRes,
@@ -292,7 +292,11 @@ impl Encoder {
             }
             Codec::H264Hardware => {
                 let kbps = ((o.width * o.height) as f64 * o.fps.as_f64() * 0.25 / 1000.0) as u32;
-                cmd.args(["-c:v", "h264_videotoolbox", "-b:v", &format!("{}k", kbps.max(4000)), "-profile:v", "high"]);
+                if cfg!(target_os = "macos") {
+                    cmd.args(["-c:v", "h264_videotoolbox", "-b:v", &format!("{}k", kbps.max(4000)), "-profile:v", "high"]);
+                } else {
+                    cmd.args(["-c:v", "h264_nvenc", "-preset", "p5", "-rc", "vbr", "-cq", "21", "-b:v", &format!("{}k", kbps.max(4000)), "-profile:v", "high"]);
+                }
             }
             Codec::ProRes => {
                 cmd.args(["-c:v", "prores_ks", "-profile:v", "3"]);

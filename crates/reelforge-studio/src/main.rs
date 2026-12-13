@@ -1,5 +1,8 @@
 //! ReelForge Studio — the desktop editor.
 
+// no console window behind the app in Windows release builds
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
 mod app;
 mod jobs;
 mod player;

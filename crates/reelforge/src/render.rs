@@ -367,6 +367,9 @@ pub fn export(p: &Project, o: &ExportOpts, progress: &(dyn Fn(f32, &str) + Sync)
     if dur <= Time::ZERO {
         bail!("the timeline is empty");
     }
+    if let Some(dir) = o.out.parent().filter(|d| !d.as_os_str().is_empty()) {
+        std::fs::create_dir_all(dir)?;
+    }
     progress(0.0, "mixing audio");
     let (mix, lr) = render_audio(p, &|f| progress(f * 0.1, "mixing audio"))?;
     let wav = std::env::temp_dir().join(format!("reelforge-mix-{}.wav", std::process::id()));

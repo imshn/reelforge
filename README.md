@@ -32,7 +32,7 @@ Built for Reels, YouTube Shorts and long-form YouTube.
 | Colour: auto exposure + looks (natural, punchy, warm, cool, cinematic, B&W), manual grade | Working |
 | Timeline: split, trim, move (magnetic main track), ripple delete, snapping, undo/redo | Working |
 | Preview with synced audio, scrubbing | Working (CPU renderer; see speed below) |
-| Export H.264 / HEVC / Apple hardware H.264 / ProRes with BT.709 tags | Working |
+| Export H.264 / HEVC / hardware H.264 (VideoToolbox on Mac, NVENC on NVIDIA) / ProRes with BT.709 tags | Working |
 | CLI for scripting and batch jobs | Working |
 
 **Speed, honestly:** export renders on the CPU. On a 4-core cloud VM a 1080×1920 Reel
@@ -69,8 +69,50 @@ cargo build --release
 ```
 
 Linux: install `ffmpeg libasound2-dev libxkbcommon-dev libxkbcommon-x11-0` and build
-whisper.cpp from source. Windows: put `ffmpeg.exe` (and optionally `whisper-cli.exe`)
-on your PATH or next to the ReelForge executables.
+whisper.cpp from source.
+
+## Setup (Windows)
+
+Run these in **PowerShell** (winget comes with Windows 10/11):
+
+```powershell
+# 1. Tools
+winget install Gyan.FFmpeg            # ffmpeg + ffprobe on PATH (includes x264, x265, SoX resampler)
+winget install Ollama.Ollama          # local LLM server (starts in the tray)
+winget install Rustlang.Rustup
+winget install Microsoft.VisualStudio.2022.BuildTools --override "--quiet --wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
+# close and reopen PowerShell so PATH picks these up
+
+# 2. whisper.cpp: download the Windows x64 zip (whisper-bin-x64.zip; the cuBLAS one if you
+#    have an NVIDIA GPU) from https://github.com/ggml-org/whisper.cpp/releases,
+#    unzip it to C:\tools\whisper, then point ReelForge at it:
+setx REELFORGE_WHISPER "C:\tools\whisper\whisper-cli.exe"
+
+# 3. A Whisper model
+mkdir "$env:USERPROFILE\.reelforge\models" -Force
+Invoke-WebRequest -OutFile "$env:USERPROFILE\.reelforge\models\ggml-large-v3-turbo.bin" `
+  -Uri https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo.bin
+
+# 4. Local LLMs
+ollama pull qwen2.5:7b      # editing decisions (qwen2.5:14b if you have 32 GB RAM)
+ollama pull qwen2.5vl:7b    # optional: describes your b-roll
+
+# 5. Build and run (open a new PowerShell so REELFORGE_WHISPER is set)
+git clone https://github.com/imshn/reelforge; cd reelforge
+cargo build --release
+.\target\release\reelforge.exe doctor          # checks FFmpeg, Whisper, Ollama
+.\target\release\reelforge-studio.exe          # the editor
+```
+
+No Rust toolchain? Every CI run on GitHub builds Windows, macOS and Linux
+binaries: open the repo's **Actions** tab, pick the latest green run, and
+download `reelforge-windows` from *Artifacts*. You still need FFmpeg, whisper.cpp
+and Ollama (steps 1 to 4).
+
+On a laptop with an NVIDIA GPU, pick the **H264Hardware** codec in Export (NVENC)
+for much faster encoding; on Apple Silicon it uses VideoToolbox. Exports default
+to your Videos folder.
+
 
 Settings by environment variable (all optional):
 `REELFORGE_FFMPEG`, `REELFORGE_WHISPER` (whisper-cli path), `REELFORGE_WHISPER_MODEL`,

@@ -84,7 +84,7 @@ impl Studio {
             log: vec![],
             codec: Codec::H264,
             crf: 18,
-            out_path: dirs_home().join("Movies").join("reelforge-edit.mp4").to_string_lossy().to_string(),
+            out_path: dirs_home().join(if cfg!(target_os = "macos") { "Movies" } else { "Videos" }).join("reelforge-edit.mp4").to_string_lossy().to_string(),
             edit_snapshot_taken: false,
         };
         match media::check_ffmpeg() {

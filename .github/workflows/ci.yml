@@ -32,3 +32,16 @@ jobs:
         run: cargo build --release --workspace
       - name: Tests (engine maths, edit plans, AI mapping, end-to-end render)
         run: cargo test --release --workspace
+      - name: Package binaries
+        shell: bash
+        run: |
+          mkdir -p dist
+          for b in reelforge reelforge-studio; do
+            if [ -f target/release/$b.exe ]; then cp target/release/$b.exe dist/; else cp target/release/$b dist/; fi
+          done
+          cp README.md dist/
+      - name: Upload binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: reelforge-${{ runner.os == 'Windows' && 'windows' || runner.os == 'macOS' && 'macos' || 'linux' }}
+          path: dist/
